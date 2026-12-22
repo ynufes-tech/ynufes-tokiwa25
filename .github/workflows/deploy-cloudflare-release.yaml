@@ -82,7 +82,24 @@ jobs:
         env:
           NUXT_PUBLIC_BASE_URL: /25/tokiwa/
         with:
+          node_version: "24.22.3"
           worker_name: tokiwa25-release
           wrangler_template: wrangler.template.toml
           release_tag: ${{ env.RELEASE_TAG }}
           cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  cloudrun-production:
+    if: github.event_name == 'push'
+    needs: validate-release
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-cloudrun-release.yaml
+
+  cloudrun-staging:
+    if: github.event_name == 'push'
+    needs: validate-release
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-cloudrun-stg.yaml

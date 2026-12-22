@@ -1,10 +1,14 @@
 name: Deploy to Cloud Run (Release)
 on:
-  release:
-    types:
-      - released
+  workflow_dispatch:
 jobs:
+  validate-release:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yaml
   build-and-deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate-release
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'

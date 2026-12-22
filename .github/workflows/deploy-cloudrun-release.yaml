@@ -1,15 +1,25 @@
 name: Deploy to Cloud Run (Release)
 on:
-  release:
-    types:
-      - released
+  workflow_dispatch:
+  workflow_call:
 jobs:
+  validate-release:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yaml
   build-and-deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate-release
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
       id-token: 'write'
     steps:
+      - name: Reject superseded pushes
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -42,7 +52,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           push: true
-          tags: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/release/tokiwa25:latest
+          tags: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/release/tokiwa25:${{ github.sha }}
           context: .
           file: ./cloudrun/Dockerfile
           cache-from: type=gha

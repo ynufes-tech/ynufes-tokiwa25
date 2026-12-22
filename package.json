@@ -17,7 +17,7 @@
     "vue": "^3.5.45",
     "vue-router": "^5.5.1"
   },
-  "packageManager": "pnpm@10.13.1",
+  "packageManager": "pnpm@12.30.1",
   "devDependencies": {
     "nuxt-gtag": "^5.1.0",
     "nuxt-particles": "^0.3.0",

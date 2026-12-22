@@ -10,8 +10,14 @@ on:
 concurrency:
   group: cloudrun-deploy-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
 jobs:
+  preview-security:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yaml
   build-and-deploy:
+    needs: preview-security
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -41,21 +47,32 @@ jobs:
           password: ${{ steps.auth.outputs.access_token }}
           registry: asia-northeast1-docker.pkg.dev
       - name: Build and push Docker image
+        id: preview_build
         uses: docker/build-push-action@v5
         with:
           push: true
-          tags: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/dev/tokiwa25-pr-${{ github.event.number }}:latest
+          tags: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/dev/tokiwa25-pr-${{ github.event.number }}:${{ github.sha }}
           context: .
           file: ./cloudrun/Dockerfile
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Reject vulnerable runtime images
+        env:
+          TRIVY_USERNAME: oauth2accesstoken
+          TRIVY_PASSWORD: ${{ steps.auth.outputs.access_token }}
+          IMAGE_REF: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/dev/tokiwa25-pr-${{ github.event.number }}@${{ steps.preview_build.outputs.digest }}
+        run: |
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD \
+            aquasec/trivy:0.71.1@sha256:53570e6911c2361ebe7995228088cf83a6b9b73e7f3cdca44bd8f8f425e80fa7 \
+            image --image-src remote --scanners vuln --exit-code 1 --severity MEDIUM,HIGH,CRITICAL "$IMAGE_REF"
+
       - name: Deploy to Cloud Run
         id: deploy
         uses: google-github-actions/deploy-cloudrun@v2
         with:
           service: tokiwa25-dev-pr-${{ github.event.number }}
           region: 'asia-northeast1'
-          image: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/dev/tokiwa25-pr-${{ github.event.number }}:latest
+          image: asia-northeast1-docker.pkg.dev/ynufes-hp-cloudrun/dev/tokiwa25-pr-${{ github.event.number }}@${{ steps.preview_build.outputs.digest }}
       - name: Make CloudRun accessible
         run: |
           gcloud run services add-iam-policy-binding tokiwa25-dev-pr-${{ github.event.number }} --region=asia-northeast1 --member=allUsers --role=roles/run.invoker

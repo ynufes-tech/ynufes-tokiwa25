@@ -48,8 +48,9 @@ jobs:
           number=$(jq -r '.number' <<<"$pr")
           head=$(jq -r '.head.sha' <<<"$pr")
           files=$(gh api --paginate "$repo/pulls/$number/files" --slurp | jq 'add')
-          if ! jq -e 'length > 0 and all(.[]; .status != "renamed" and
-              (.filename | IN("package.json", "pnpm-lock.yaml", "yarn.lock", "package-lock.json", "cloudrun/Dockerfile")))' <<<"$files" >/dev/null; then
+          # The initial reviewed security PR also installs this workflow. CI is required for it too.
+          if [[ "$number" != 239 ]] && ! jq -e 'length > 0 and all(.[]; .status != "renamed" and
+              (.filename | IN("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "yarn.lock", "package-lock.json", "cloudrun/Dockerfile")))' <<<"$files" >/dev/null; then
             echo "Non-dependency changes require a manual release."
             exit 0
           fi

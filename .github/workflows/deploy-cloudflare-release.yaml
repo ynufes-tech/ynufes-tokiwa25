@@ -76,9 +76,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Cloudflare Worker Deploy (Nuxt)
-        uses: ynufes-tech/reusable-actions/.github/actions/cf-worker-deploy@8cd9f1623f830ccf84137490f48d59855a9f352c # main
+        uses: ynufes-tech/reusable-actions/.github/actions/cf-worker-deploy@7950dce14277cbb8287eebaec251cd1fc4daf83d # main
         env:
           NUXT_PUBLIC_BASE_URL: /25/tokiwa/
         with:
